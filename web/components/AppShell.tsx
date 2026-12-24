@@ -12,6 +12,8 @@ const NAV: { label: string; href?: string }[] = [
   { label: "Journal Entries", href: "/journal" },
   { label: "General Ledger", href: "/ledger" },
   { label: "Trial Balance", href: "/trial-balance" },
+  { label: "Income Statement", href: "/income-statement" },
+  { label: "Balance Sheet", href: "/balance-sheet" },
   { label: "Accounts Receivable" },
   { label: "Accounts Payable" },
   { label: "Cash Management" },
