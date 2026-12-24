@@ -27,12 +27,21 @@ onRecordCreateRequest((e) => {
 }, "journal_entries");
 
 onRecordUpdateRequest((e) => {
-  const becomingPosted =
-    e.record.getString("status") === "posted" &&
-    e.record.original().getString("status") !== "posted";
-  if (becomingPosted) {
-    assertBalanced(e.app, e.record.id);
-    e.record.set("posted_by", e.auth ? e.auth.id : "");
+  try {
+    const becomingPosted =
+      e.record.getString("status") === "posted" &&
+      e.record.original().getString("status") !== "posted";
+    if (becomingPosted) {
+      assertBalanced(e.app, e.record.id);
+      // Only regular users are in the "users" relation. Superusers are skipped.
+      if (e.auth && e.auth.collection().name === "users") {
+        e.record.set("posted_by", e.auth.id);
+      }
+    }
+  } catch (err) {
+    // Log the real reason so it shows in the server output.
+    console.log("[ledger] posting failed:", String(err && err.message ? err.message : err));
+    throw err;
   }
   e.next();
 }, "journal_entries");
