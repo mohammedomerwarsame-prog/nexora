@@ -19,6 +19,8 @@ bad()  { echo "  FAIL: $1"; FAIL=$((FAIL+1)); }
 
 req() { # method path [json] -> sets BODY and CODE
   local method="$1" path="$2" data="${3:-}"
+  # Record endpoints need /records: /api/collections/<name>/records
+  if [[ "$path" =~ ^/api/collections/[a-z_]+$ ]]; then path="$path/records"; fi
   local args=(-s -o /tmp/nexora_body -w "%{http_code}" -X "$method" "$BASE$path" -H "Content-Type: application/json")
   [ -n "${TOKEN:-}" ] && args+=(-H "Authorization: $TOKEN")
   [ -n "$data" ] && args+=(--data "$data")
