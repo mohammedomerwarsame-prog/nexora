@@ -5,12 +5,13 @@ import { usePathname, useRouter } from "next/navigation";
 import { ReactNode, useState } from "react";
 import { pb } from "@/lib/pb";
 
-// Only "Dashboard" is live in Phase 1. Other modules are shown, but not clickable, until built.
+// Modules without an href are shown, but not clickable, until they are built.
 const NAV: { label: string; href?: string }[] = [
   { label: "Dashboard", href: "/dashboard" },
-  { label: "General Ledger" },
-  { label: "Chart of Accounts" },
-  { label: "Journal Entries" },
+  { label: "Chart of Accounts", href: "/accounts" },
+  { label: "Journal Entries", href: "/journal" },
+  { label: "General Ledger", href: "/ledger" },
+  { label: "Trial Balance", href: "/trial-balance" },
   { label: "Accounts Receivable" },
   { label: "Accounts Payable" },
   { label: "Cash Management" },

@@ -13,6 +13,15 @@ onRecordCreateRequest((e) => {
   e.next();
 }, "journal_entries");
 
+// Lines can only be added to a draft entry. Rules cannot check a related record on create, so this hook does.
+onRecordCreateRequest((e) => {
+  const entry = e.app.findRecordById("journal_entries", e.record.getString("entry"));
+  if (entry.getString("status") !== "draft") {
+    throw new BadRequestError("Lines can only be added to a draft journal entry.");
+  }
+  e.next();
+}, "journal_lines");
+
 onRecordUpdateRequest((e) => {
   const assertBalanced = (app, entryId) => {
     const lines = app.findRecordsByFilter("journal_lines", "entry = {:id}", "", 0, 0, { id: entryId });
