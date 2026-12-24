@@ -127,7 +127,9 @@ migrate((app) => {
   make("journal_lines", [
     company(), rel("entry", "journal_entries", { required: true, cascade: true }),
     rel("account", "accounts", { required: true }),
-    money("debit_minor", true), money("credit_minor", true),
+    // Not "required": PocketBase rejects 0 as blank, and a line is often debit-only or credit-only.
+    // The balance check in pb_hooks/ledger.pb.js enforces the rules that matter.
+    money("debit_minor"), money("credit_minor"),
     text("currency", false, 3), num("fx_rate", { min: 0 }), text("description", false, 500),
   ], {
     // Lines can only change while their parent entry is still a draft.
