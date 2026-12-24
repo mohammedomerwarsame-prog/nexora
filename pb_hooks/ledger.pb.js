@@ -2,21 +2,8 @@
 // Double-entry guard: a journal entry may only become "posted" if its lines
 // balance (total debit == total credit) and it has at least two lines.
 
-const assertBalanced = (app, entryId) => {
-  const lines = app.findRecordsByFilter("journal_lines", "entry = {:id}", "", 0, 0, { id: entryId });
-  if (lines.length < 2) {
-    throw new BadRequestError("A posted journal entry needs at least two lines.");
-  }
-  let debit = 0;
-  let credit = 0;
-  for (const line of lines) {
-    debit += line.getInt("debit_minor");
-    credit += line.getInt("credit_minor");
-  }
-  if (debit === 0 || debit !== credit) {
-    throw new BadRequestError(`Journal entry is unbalanced: debit ${debit} != credit ${credit}.`);
-  }
-};
+// Note: PocketBase runs each hook handler in its own scope, so helpers must be
+// defined inside the handler (top-level functions are not visible to it).
 
 onRecordCreateRequest((e) => {
   // Lines are added after the entry exists, so an entry must be created as a draft and posted later.
@@ -27,6 +14,22 @@ onRecordCreateRequest((e) => {
 }, "journal_entries");
 
 onRecordUpdateRequest((e) => {
+  const assertBalanced = (app, entryId) => {
+    const lines = app.findRecordsByFilter("journal_lines", "entry = {:id}", "", 0, 0, { id: entryId });
+    if (lines.length < 2) {
+      throw new BadRequestError("A posted journal entry needs at least two lines.");
+    }
+    let debit = 0;
+    let credit = 0;
+    for (const line of lines) {
+      debit += line.getInt("debit_minor");
+      credit += line.getInt("credit_minor");
+    }
+    if (debit === 0 || debit !== credit) {
+      throw new BadRequestError(`Journal entry is unbalanced: debit ${debit} != credit ${credit}.`);
+    }
+  };
+
   try {
     const becomingPosted =
       e.record.getString("status") === "posted" &&
