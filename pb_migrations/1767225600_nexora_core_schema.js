@@ -32,20 +32,31 @@ migrate((app) => {
   });
   const company = () => rel("company", "companies", { required: true });
 
+  // Rules that use back-relations (memberships_via_company) can only be saved after every
+  // collection exists, so collections are created first with empty rules and the rules are applied at the end.
+  const pendingRules = [];
   const make = (name, fields, opts = {}) => {
     const c = new Collection({
       name,
       type: "base",
+      listRule: null,
+      viewRule: null,
+      createRule: null,
+      updateRule: null,
+      deleteRule: null,
+      fields: [...fields, ...timestamps()],
+      indexes: opts.indexes || [],
+    });
+    app.save(c);
+    pendingRules.push({
+      name,
       listRule: opts.listRule ?? SCOPE,
       viewRule: opts.viewRule ?? SCOPE,
       // TODO(security): tighten create to require membership of @request.body.company.
       createRule: opts.createRule === undefined ? "@request.auth.id != ''" : opts.createRule,
       updateRule: opts.updateRule === undefined ? SCOPE : opts.updateRule,
       deleteRule: opts.deleteRule === undefined ? SCOPE : opts.deleteRule,
-      fields: [...fields, ...timestamps()],
-      indexes: opts.indexes || [],
     });
-    app.save(c);
     return c;
   };
 
@@ -260,6 +271,17 @@ migrate((app) => {
     text("record_id", false, 64), { type: "json", name: "changes", maxSize: 2000000 },
     text("ip", false, 64), text("user_agent", false, 300),
   ], { createRule: null, updateRule: null, deleteRule: null });
+
+  // Apply access rules now that every collection (and its back-relations) exists.
+  for (const r of pendingRules) {
+    const c = app.findCollectionByNameOrId(r.name);
+    c.listRule = r.listRule;
+    c.viewRule = r.viewRule;
+    c.createRule = r.createRule;
+    c.updateRule = r.updateRule;
+    c.deleteRule = r.deleteRule;
+    app.save(c);
+  }
 }, (app) => {
   const names = [
     "audit_logs", "documents", "budgets", "fixed_assets", "payslips", "payroll_runs", "employees",
